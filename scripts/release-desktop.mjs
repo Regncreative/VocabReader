@@ -16,8 +16,8 @@ const version = pkg.version;
 const tag = `v${version}`;
 const dist = path.join(root, "dist-desktop");
 
-function run(cmd, args) {
-  const r = spawnSync(cmd, args, { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
+function run(cmd, args, shell = process.platform === "win32") {
+  const r = spawnSync(cmd, args, { cwd: root, stdio: "inherit", shell });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
@@ -30,7 +30,7 @@ if (exists.status === 0) {
 
 const args = ["scripts/build-desktop.mjs", "--package"];
 if (process.argv.includes("--skip-build")) args.push("--skip-build");
-run(process.execPath, args);
+run(process.execPath, args, false); // Node yolunda boşluk olabilir ("Program Files"): kabuk kullanma
 
 const installer = `Vocab-Reader-Setup-${version}.exe`;
 const files = [installer, `${installer}.blockmap`, "latest.yml"].map((f) => path.join(dist, f));
