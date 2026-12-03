@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Vocab Reader">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#f2545b"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <polygon points="108,178 246,206 246,384 108,356" fill="#ffffff"/>
+  <polygon points="266,206 404,178 404,356 266,384" fill="#ffffff"/>
+  <polygon points="127.3,221.1 226.7,241.2 226.7,251.2 127.3,231.1" fill="#d8cfff"/>
+  <polygon points="127.3,253.1 226.7,273.3 226.7,283.3 127.3,263.1" fill="#d8cfff"/>
+  <polygon points="127.3,285.2 226.7,305.3 226.7,315.3 127.3,295.2" fill="#d8cfff"/>
+  <polygon points="127.3,317.2 226.7,337.4 226.7,347.4 127.3,327.2" fill="#d8cfff"/>
+  <polygon points="285.3,241.2 384.7,221.1 384.7,231.1 285.3,251.2" fill="#d8cfff"/>
+  <polygon points="285.3,305.3 384.7,285.2 384.7,295.2 285.3,315.3" fill="#d8cfff"/>
+  <polygon points="285.3,337.4 384.7,317.2 384.7,327.2 285.3,347.4" fill="#d8cfff"/>
+  <polygon points="277,267.8 393,244.3 393,266.3 277,289.8" fill="#facc15"/>
+  <polygon points="408,72 420,112 408,152 396,112" fill="#ffffff"/>
+  <polygon points="368,112 408,100 448,112 408,124" fill="#ffffff"/>
+</svg>

@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# vocab reader: yerel kullanıcı verisi ve üretilen Prisma istemcisi
+/data/
+/src/generated/
+/public/pdfjs/
+
+# masaüstü paketi
+/.desktop/
+/dist-desktop/
+
+# yerel araç ayarları
+/.claude/

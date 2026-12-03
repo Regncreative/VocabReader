@@ -1,26 +1,122 @@
 {
-  "name": "scratch-2026-11-08-fa862d",
+  "name": "vocab-reader",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate",
+    "db:studio": "prisma studio",
+    "setup": "prisma migrate deploy && prisma generate && node scripts/copy-pdfjs-assets.mjs",
+    "postinstall": "prisma generate && node scripts/copy-pdfjs-assets.mjs",
+    "desktop:icon": "node scripts/make-icon.mjs",
+    "desktop:prepare": "node scripts/build-desktop.mjs",
+    "desktop:start": "electron .",
+    "desktop:dev": "node scripts/desktop-dev.mjs",
+    "desktop:package": "node scripts/build-desktop.mjs --package",
+    "desktop:release": "node scripts/release-desktop.mjs"
   },
   "dependencies": {
-    "next": "16.4.5",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "electron-updater": "6.8.12"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/newsreader": "^5.3.0",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
+    "next": "16.4.5",
+    "pdfjs-dist": "^6.5.438",
+    "prisma": "^7.10.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
-  }
+    "typescript": "^5",
+    "vitest": "^5.1.0",
+    "zustand": "^5.1.0"
+  },
+  "description": "Read English PDFs, collect words, learn them with games. A local-first desktop app.",
+  "author": "Regncreative",
+  "main": "desktop/main.cjs",
+  "build": {
+    "appId": "com.vocabreader.app",
+    "productName": "Vocab Reader",
+    "copyright": "© Regncreative",
+    "directories": {
+      "output": "dist-desktop",
+      "buildResources": "desktop/build"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".desktop/server",
+        "to": "server",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": ".desktop/runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/build/icon.png",
+      "artifactName": "Vocab-Reader-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Vocab Reader",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Regncreative",
+        "repo": "VocabReader",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Regncreative/VocabReader.git"
+  },
+  "license": "MIT"
 }

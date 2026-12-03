@@ -12,7 +12,18 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Üretilen / kopyalanan dosyalar
+    "public/pdfjs/**",
+    "src/generated/**",
+    // Masaüstü paket çıktıları
+    ".desktop/**",
+    "dist-desktop/**",
   ]),
+  // Electron ana süreci CommonJS'tir
+  {
+    files: ["desktop/**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 ]);
 
 export default eslintConfig;

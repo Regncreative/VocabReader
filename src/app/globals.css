@@ -1,26 +1,427 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Vocab Reader — tasarım sistemi (v2: "öğrenci stüdyosu")
+ *
+ * Karakter: canlı ama düzenli bir çalışma masası. Lavanta tonlu yüzeyler, mor ana aksiyon,
+ * koyu çivit kenar çubuğu ve oyunlardan gelen dört renkli palet (mercan, mor, turkuaz, amber).
+ *
+ * İlkeler
+ *  - Okuma ekranı sade kalır; panolar, sözlük ve oyunlar renklidir.
+ *  - Kartlar yuvarlak (16–24px), hafif gölgeli; vurgu rengi her modülde aynı anlamı taşır:
+ *    mor = sözlük/aksiyon, turkuaz = öğrenildi/başarı, amber = seri/XP, mercan = tekrar/zor.
+ *  - 4px tabanlı boşluk ölçeği; sayfa kenar boşluğu 24/40px.
+ *  - Tipografi: arayüz Inter, kelime/cümle/okuma Newsreader. İkisi de yerelde paketli.
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  color-scheme: light;
+
+  --canvas: #faf9ff;
+  --sidebar: #1a1442;
+  --subtle: #f2f0fb;
+  --hover: #ebe8f8;
+  --selected: #e3def7;
+  --reader: #eeedf3;
+  --elevated: #ffffff;
+
+  --fg: #18142f;
+  --muted: #625d7d;
+  --faint: #9d98b6;
+  --line: #ebe8f6;
+  --line-strong: #dcd7ee;
+
+  --accent: #6d4cff;
+  --accent-hover: #5b3cf0;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(109 76 255 / 0.1);
+
+  /* Kenar çubuğu (her iki temada koyu) */
+  --side-fg: #f1eeff;
+  --side-muted: #a9a2d6;
+  --side-faint: #6f68a3;
+  --side-hover: rgb(255 255 255 / 0.06);
+  --side-active: rgb(255 255 255 / 0.11);
+  --side-line: rgb(255 255 255 / 0.08);
+
+  /* Fosforlu kalem: kaydedilen/seçilen kelimeler */
+  --highlight: #fdeea3;
+  --highlight-strong: rgb(250 210 40 / 0.5);
+
+  --status-new: #7c7f9a;
+  --status-learning: #c27609;
+  --status-learned: #1f8f55;
+  --status-due: #d4512b;
+  --danger: #d13d3d;
+
+  --shadow-popover: 0 0 0 1px rgb(40 20 120 / 0.06), 0 14px 34px -10px rgb(40 20 120 / 0.2),
+    0 2px 6px -1px rgb(40 20 120 / 0.06);
+  --shadow-page: 0 0 0 1px rgb(20 20 30 / 0.04), 0 1px 3px rgb(20 20 30 / 0.07);
+  --shadow-xs: 0 1px 2px rgb(40 20 120 / 0.06);
+  --shadow-card: 0 1px 2px rgb(40 20 120 / 0.05), 0 8px 24px -14px rgb(40 20 120 / 0.18);
+
+  /* Oyun alanı paleti (yalnızca oyunlarda) */
+  --game-a: #f2545b;
+  --game-b: #7c5cff;
+  --game-c: #12b5a6;
+  --game-d: #f5a524;
+  --game-ink: #1b1640;
+  --game-bg: #f6f4ff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+
+    --canvas: #100e1c;
+    --sidebar: #0b0916;
+    --subtle: #18152a;
+    --hover: #1e1a33;
+    --selected: #272140;
+    --reader: #0a0a0d;
+    --elevated: #17142a;
+
+    --fg: #eeebfa;
+    --muted: #a19bbd;
+    --faint: #6b6589;
+    --line: #241f3a;
+    --line-strong: #312b4c;
+
+    --accent: #9179ff;
+    --accent-hover: #a693ff;
+    --accent-fg: #0f0a26;
+    --accent-soft: rgb(145 121 255 / 0.15);
+
+    --highlight: rgb(250 210 40 / 0.2);
+    --highlight-strong: rgb(250 210 40 / 0.42);
+
+    --status-new: #8e92ad;
+    --status-learning: #e2a43c;
+    --status-learned: #4cc086;
+    --status-due: #f0794d;
+    --danger: #ef6767;
+
+    --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.07), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --shadow-page: 0 0 0 1px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+    --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.3);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 26px -14px rgb(0 0 0 / 0.6);
+
+    --game-a: #ff6b71;
+    --game-b: #9179ff;
+    --game-c: #2fd0c0;
+    --game-d: #ffb83f;
+    --game-ink: #efeaff;
+    --game-bg: #15122b;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-reader: var(--reader);
+  --color-elevated: var(--elevated);
+
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-highlight: var(--highlight);
+  --color-highlight-strong: var(--highlight-strong);
+
+  --color-status-new: var(--status-new);
+  --color-status-learning: var(--status-learning);
+  --color-status-learned: var(--status-learned);
+  --color-status-due: var(--status-due);
+  --color-danger: var(--danger);
+
+  --color-game-a: var(--game-a);
+  --color-game-b: var(--game-b);
+  --color-game-c: var(--game-c);
+  --color-game-d: var(--game-d);
+  --color-game-ink: var(--game-ink);
+  --color-game-bg: var(--game-bg);
+
+  --color-side-fg: var(--side-fg);
+  --color-side-muted: var(--side-muted);
+  --color-side-faint: var(--side-faint);
+  --color-side-hover: var(--side-hover);
+  --color-side-active: var(--side-active);
+  --color-side-line: var(--side-line);
+
+  --shadow-popover: var(--shadow-popover);
+  --shadow-page: var(--shadow-page);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--shadow-card);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Tipografi ölçeği (Linear benzeri yoğun ama okunaklı arayüz) */
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 22px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-title: 26px;
+  --text-title--line-height: 32px;
+  --text-title--letter-spacing: -0.02em;
+  --text-display: 32px;
+  --text-display--line-height: 38px;
+  --text-display--letter-spacing: -0.02em;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Newsreader Variable", "Iowan Old Style", Charter, Georgia, Cambria, serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+
+  --animate-pop-in: pop-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-rise-in: rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-float-up: float-up 900ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  --animate-shake: shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  --animate-pop: pop 320ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  --animate-deal: deal 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  --animate-wiggle: wiggle 1.6s ease-in-out infinite;
+  --animate-glow: glow 1.8s ease-in-out infinite;
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes float-up {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 6px) scale(0.8);
+    }
+    20% {
+      opacity: 1;
+      transform: translate(-50%, -6px) scale(1.08);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -54px) scale(1);
+    }
+  }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-7px); }
+    40%, 60% { transform: translateX(7px); }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.85); }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+  @keyframes deal {
+    from {
+      opacity: 0;
+      transform: translateY(24px) rotate(-4deg) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--game-d) 45%, transparent); }
+    50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--game-d) 0%, transparent); }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/*
+ * PDF.js metin katmanı — pdfjs-dist/web/pdf_viewer.css'teki .textLayer kurallarının yalnızca
+ * okuyucunun ihtiyaç duyduğu kısmı. Metin şeffaftır; canvas'ın üstünde seçim yapılabilmesini sağlar.
+ * Konteyner, sayfa ölçeğini --total-scale-factor olarak alır.
+ */
+.textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    user-select: text;
+  }
+
+  > :not(.markedContent),
+  .markedContent span:not(.markedContent) {
+    z-index: 1;
+    --font-height: 0;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x: 1;
+    --rotate: 0deg;
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+  .markedContent {
+    display: contents;
+  }
+
+  /* Seçim: mor (sözlük vurgusu sarı olduğu için ayrışsın; sayfalar her zaman beyaz) */
+  ::selection {
+    background: rgb(109 76 255 / 0.32);
+    color: transparent;
+  }
+
+  /* Sözlükteki kelimeler: görülme sayısına göre opaklığı azalan sarı vurgu (--hl) */
+  mark.vocab-hl {
+    position: static;
+    color: transparent;
+    background-color: rgb(250 204 21 / var(--hl, 0.5));
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  br::selection {
+    background: transparent;
+  }
+
+  .endOfContent {
+    display: block;
+    position: absolute;
+    inset: 100% 0 0;
+    z-index: 0;
+    cursor: default;
+    user-select: none;
+  }
+
+  &.selecting .endOfContent {
+    top: 0;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "calt";
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--highlight-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* İnce, sakin kaydırma çubukları */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* 3D kart çevirme yardımcıları */
+@utility perspective {
+  perspective: 1200px;
+}
+@utility preserve-3d {
+  transform-style: preserve-3d;
+}
+@utility backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+@utility rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Oyun zemini: yumuşak renkli noktalı desen */
+.game-surface {
+  background-color: var(--game-bg);
+  background-image:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--game-b) 14%, transparent) 0, transparent 38%),
+    radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--game-c) 12%, transparent) 0, transparent 40%),
+    radial-gradient(color-mix(in srgb, var(--game-ink) 7%, transparent) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
 }

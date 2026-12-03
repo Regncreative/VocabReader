@@ -1,0 +1,205 @@
+// Vocab Reader — veritabanı şeması
+// Prisma 7 + SQLite (better-sqlite3 driver adapter). Veriler yerelde: data/vocab-reader.db
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum VocabularyStatus {
+  NEW
+  LEARNING
+  LEARNED
+}
+
+enum ReviewMode {
+  FLASHCARD
+  EN_TR
+  TR_EN
+}
+
+/// Uygulamaya yüklenmiş PDF dosyası. Dosyanın kendisi data/pdfs/<storedName> altında tutulur.
+model PDFDocument {
+  id           String    @id @default(cuid())
+  /// Kullanıcının yüklediği orijinal dosya adı (gösterim için)
+  filename     String
+  /// data/pdfs klasörüne göre dosya adı (mutlak yol saklanmaz; veri klasörü taşınabilir kalır)
+  filePath     String    @unique
+  /// İçerik SHA-256 özeti: aynı PDF iki kez yüklenmesin
+  fileHash     String    @unique
+  fileSize     Int
+  totalPages   Int
+  lastReadPage Int       @default(1)
+  lastOpenedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  occurrences WordOccurrence[]
+  pageViews   PageView[]
+
+  @@index([lastOpenedAt])
+}
+
+/// Görülme sayımı için okunmuş sayfalar: aynı sayfa aynı gün yalnızca bir kez sayılır.
+model PageView {
+  id            String      @id @default(cuid())
+  pdfDocumentId String
+  pageNumber    Int
+  /// Yerel gün anahtarı (YYYY-MM-DD)
+  day           String
+  createdAt     DateTime    @default(now())
+  pdfDocument   PDFDocument @relation(fields: [pdfDocumentId], references: [id], onDelete: Cascade)
+
+  @@unique([pdfDocumentId, pageNumber, day])
+}
+
+/// Cümle çevirisi önbelleği (Cümle Kur oyunu): EN cümle → TR
+model SentenceTranslation {
+  /// Kırpılmış ve boşlukları sadeleştirilmiş İngilizce cümle
+  sentence    String   @id
+  translation String
+  source      String
+  fetchedAt   DateTime @default(now())
+}
+
+/// Tekil kelime kaydı. normalizedWord üzerindeki UNIQUE kısıtı, duplicate engellemenin
+/// veritabanı seviyesindeki garantisidir.
+model Vocabulary {
+  id              String           @id @default(cuid())
+  /// İlk kaydedildiği hâliyle (noktalama temizlenmiş) gösterim formu
+  word            String
+  /// normalizeWord() çıktısı: küçük harf, kenar noktalaması ve fazla boşluk temizlenmiş
+  normalizedWord  String           @unique
+  /// Türkçe karşılık
+  meaning         String?
+  /// İngilizce açıklama
+  definition      String?
+  partOfSpeech    String?
+  exampleSentence String?
+  status          VocabularyStatus @default(NEW)
+  /// Test oyununda "bilemedim" denildi → Forgettable Words listesinde
+  isForgettable   Boolean          @default(false)
+  forgottenCount  Int              @default(0)
+  lastForgottenAt DateTime?
+  /// Oxford CEFR seviyesi (a1, a2, b1, b2, c1) — bilinmiyorsa boş
+  cefr            String?
+  /// Kelimenin kaynağı: "pdf" (okurken kaydedildi), "oxford3000" (hazır liste)
+  origin          String           @default("pdf")
+  /// Okunan PDF sayfalarında kaç kez geçtiği (sarı vurgunun opaklığı buna göre azalır)
+  seenCount       Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  occurrences WordOccurrence[]
+  progress    LearningProgress?
+  reviews     ReviewLog[]
+  practice    PracticeLog[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([isForgettable])
+  @@index([cefr])
+}
+
+/// Bir kelimenin belirli bir PDF'in belirli bir sayfasında görülmesi.
+/// Aynı kelime + aynı PDF + aynı sayfa yalnızca bir kez kaydedilir.
+model WordOccurrence {
+  id              String   @id @default(cuid())
+  vocabularyId    String
+  pdfDocumentId   String
+  pageNumber      Int
+  contextSentence String?
+  createdAt       DateTime @default(now())
+
+  vocabulary  Vocabulary  @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+  pdfDocument PDFDocument @relation(fields: [pdfDocumentId], references: [id], onDelete: Cascade)
+
+  @@unique([vocabularyId, pdfDocumentId, pageNumber])
+  @@index([pdfDocumentId, pageNumber])
+}
+
+/// SM-2 aralıklı tekrar durumu (kelime başına bir kayıt).
+model LearningProgress {
+  id             String    @id @default(cuid())
+  vocabularyId   String    @unique
+  easeFactor     Float     @default(2.5)
+  /// Gün cinsinden tekrar aralığı
+  interval       Int       @default(0)
+  repetitions    Int       @default(0)
+  nextReviewAt   DateTime  @default(now())
+  lastReviewedAt DateTime?
+
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@index([nextReviewAt])
+}
+
+/// Her tekrar cevabının kaydı: günlük tekrar sınırı, oturum özeti ve (Phase 5) istatistikler için.
+/// Kelime silinince geçmişi de silinir.
+model ReviewLog {
+  id             String     @id @default(cuid())
+  vocabularyId   String
+  reviewedAt     DateTime   @default(now())
+  mode           ReviewMode
+  /// SM-2 kalite puanı (0–5)
+  quality        Int
+  correct        Boolean
+  /// Bu cevap kelimenin ilk tekrarı mıydı? (günlük yeni kelime sınırı için)
+  wasNew         Boolean
+  intervalBefore Int
+  intervalAfter  Int
+  easeFactor     Float
+
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@index([reviewedAt])
+  @@index([vocabularyId, reviewedAt])
+}
+
+/// Anlık çeviri önbelleği: aynı kelime için servise tekrar gidilmez, internet yokken de çalışır.
+model TranslationCache {
+  normalizedWord String   @id
+  /// Önerilen Türkçe karşılık
+  translation    String
+  /// JSON: [{ "partOfSpeech": "conjunction", "terms": ["rağmen", "karşın"] }]
+  alternatives   String
+  partOfSpeech   String?
+  source         String
+  fetchedAt      DateTime @default(now())
+}
+
+/// Oyunlardaki her cevap: XP, seri (streak) ve günlük hedef hesapları için.
+model PracticeLog {
+  id           String   @id @default(cuid())
+  vocabularyId String
+  /// flip | quiz | match | forgettable
+  game         String
+  correct      Boolean
+  /// Kazanılan XP (0–1000; sunucuda sınırlandırılır)
+  points       Int
+  createdAt    DateTime @default(now())
+
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([game, createdAt])
+}
+
+/// Tamamlanan oyun turları (en iyi skor, geçmiş).
+model GameScore {
+  id         String   @id @default(cuid())
+  game       String
+  score      Int
+  correct    Int
+  total      Int
+  bestCombo  Int
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  @@index([game, score])
+  @@index([createdAt])
+}
